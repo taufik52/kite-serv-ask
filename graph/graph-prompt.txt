@@ -1,0 +1,27 @@
+Create a SERV graph named "kite-serv-ask-answer-graph" for a pay-per-answer Q&A service.
+
+Input: a JSON object {"question": "<user question>"}.
+Output: a concise direct answer to the question (max ~300 words).
+
+Nodes (in order):
+1. intake (script) — Parse the input JSON. Reject empty questions or questions
+   longer than 4000 characters with a typed error. Pass the trimmed question on.
+2. rules_check (script) — Free local rules, run before any paid step: block
+   prompt-injection patterns and requests for secrets, API keys or private data.
+   Rejected input never reaches the reasoning agent.
+3. serv_decide (agent) — SERV Reasoning agent. Answer the question directly
+   and briefly. If the question is unclear, say what is missing instead of
+   guessing.
+4. pay_gate (decision) — The calling app only invokes this graph after an
+   x402 payment was verified by the Kite facilitator. If payment was not
+   verified, route to report_unpaid; otherwise route to deliver.
+5. deliver (agent) — Format the final payload: {"answer": "<answer>"}.
+6. report_unpaid (script) — Return the 402 challenge (price, network, asset,
+   payTo) so the caller can pay and retry.
+
+Edges: intake -> rules_check -> serv_decide -> pay_gate -> deliver,
+pay_gate -> report_unpaid.
+
+After saving, copy the graph id (gr_...) into the app as SERV_GRAPH_ID.
+Each run of this graph is inspectable in the OpenServ console — that trace
+is the SERV Graph screenshot for the builder-rewards progress posts.
